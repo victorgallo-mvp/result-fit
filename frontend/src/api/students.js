@@ -13,4 +13,5 @@ export const studentsApi = {
   attendanceStats:(id, month)    => api.get(`/students/${id}/attendance-stats`, { params: { month } }).then(r => r.data),
   pagar:          (id)           => api.post(`/students/${id}/pagar`).then(r => r.data),
   avaliar:        (id)           => api.post(`/students/${id}/avaliar`).then(r => r.data),
+  avisoFalta:     (id)           => api.post(`/students/${id}/aviso-falta`).then(r => r.data),
 }

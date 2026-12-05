@@ -1,6 +1,12 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Home, Users, CreditCard, BarChart2, MoreHorizontal, X, DollarSign, Settings, LogOut, ClipboardList, ClipboardCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { dashboardApi } from '@/api/dashboard'
+import { studentsApi } from '@/api/students'
+import { attendancesApi } from '@/api/attendances'
+import { avaliacoesApi } from '@/api/avaliacoes'
+import { currentMonthStr } from '@/lib/utils'
 import { useAuth } from '@/hooks/useAuth'
 import { BirthdayModal } from './BirthdayModal'
 import { cn } from '@/lib/utils'
@@ -23,6 +29,20 @@ export function Layout() {
   const [moreOpen, setMoreOpen] = useState(false)
   const { logout, user } = useAuth()
   const navigate = useNavigate()
+
+  // Busca as abas principais por trás assim que o app abre: a primeira troca de aba
+  // já encontra o dado pronto. As chaves têm que bater com as de cada página.
+  const qc = useQueryClient()
+  useEffect(() => {
+    const t = setTimeout(() => {
+      qc.prefetchQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.get })
+      qc.prefetchQuery({ queryKey: ['students', 'active', ''], queryFn: () => studentsApi.list({ status: 'active' }) })
+      qc.prefetchQuery({ queryKey: ['avaliacoes'], queryFn: avaliacoesApi.get })
+      const month = currentMonthStr()
+      qc.prefetchQuery({ queryKey: ['frequencia-mes', month], queryFn: () => attendancesApi.monthList(month) })
+    }, 800) // deixa a tela atual carregar primeiro
+    return () => clearTimeout(t)
+  }, [qc])
 
   const handleLogout = () => {
     logout()

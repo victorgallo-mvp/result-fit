@@ -119,3 +119,31 @@ export const METHOD_LABELS = {
   cartao:       'Cartão',
   transferencia:'Transferência',
 }
+
+/* ── Frequência ─────────────────────────────────────────────────────
+   O percentual mostrado é sempre sobre o total do mês (4/12 = 33%).
+   A cor julga pelo ritmo: ninguém fica vermelho no dia 5 por não ter feito 12. */
+
+export const RITMO = {
+  acima:   { label: 'Acima do plano', text: 'text-violet-600', bg: 'bg-violet-500', dot: 'bg-violet-500' },
+  ok:      { label: 'No ritmo',       text: 'text-accent',     bg: 'bg-accent',     dot: 'bg-accent'     },
+  atencao: { label: 'Atenção',        text: 'text-warning',    bg: 'bg-warning',    dot: 'bg-warning'    },
+  abaixo:  { label: 'Abaixo',         text: 'text-danger',     bg: 'bg-danger',     dot: 'bg-danger'     },
+}
+
+/** Percentual do mês: presenças sobre o total que o plano prevê. */
+export function taxaMes({ attended, expected }) {
+  return expected > 0 ? Math.round(attended / expected * 100) : 0
+}
+
+/**
+ * Situação pelo ritmo. `allowed_so_far` é o teto do plano até hoje (frequência
+ * cheia de cada semana iniciada) — passou dele, veio mais do que paga.
+ */
+export function ritmoStatus({ attended, expected_so_far, allowed_so_far }) {
+  if (allowed_so_far != null && attended > allowed_so_far) return 'acima'
+  // começo do mês: ainda não dava pra ter treinado, então ninguém está atrasado
+  if (!expected_so_far) return 'ok'
+  const r = attended / expected_so_far
+  return r >= 0.8 ? 'ok' : r >= 0.6 ? 'atencao' : 'abaixo'
+}

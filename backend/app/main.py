@@ -23,6 +23,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # o navegador repete a pré-checagem a cada 10min por padrão; 2h é o teto do Chrome
+    max_age=7200,
 )
 
 app.include_router(auth.router)

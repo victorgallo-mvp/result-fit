@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useCallback } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { authApi } from '@/api/auth'
 import { toast } from 'sonner'
+import { clearPersistedCache } from '@/lib/cache'
 
 const AuthContext = createContext(null)
 
@@ -25,6 +26,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('user')
     setUser(null)
     queryClient.clear()
+    clearPersistedCache()
   }, [queryClient])
 
   const refreshUser = useCallback(async () => {

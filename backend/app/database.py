@@ -37,6 +37,8 @@ async def ensure_indexes():
     await db.attendances.create_index(
         [("student_id", 1), ("date", 1)], unique=True
     )
+    # telas de presença buscam a turma inteira por dia/mês
+    await db.attendances.create_index("date")
     await db.payments.create_index("status")
     await db.payments.create_index([("student_id", 1), ("due_date", -1)])
     await db.financial_transactions.create_index([("date", -1)])

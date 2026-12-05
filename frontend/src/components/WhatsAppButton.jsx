@@ -16,7 +16,7 @@ function WhatsAppGlyph({ size = 16 }) {
  * Telefone impossível de discar → botão apagado e um toast explicando,
  * em vez de abrir conversa com número errado.
  */
-export function WhatsAppButton({ phone, message, label, size = 16, className, title = 'Enviar no WhatsApp' }) {
+export function WhatsAppButton({ phone, message, label, size = 16, className, title = 'Enviar no WhatsApp', onSent }) {
   const ok = Boolean(waNumber(phone))
 
   const handleClick = (e) => {
@@ -26,6 +26,7 @@ export function WhatsAppButton({ phone, message, label, size = 16, className, ti
       return
     }
     openWhatsApp(phone, message)
+    onSent?.()
   }
 
   return (

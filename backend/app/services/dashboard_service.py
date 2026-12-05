@@ -1,8 +1,9 @@
+import asyncio
 from datetime import datetime, date, timedelta
 from app.database import get_db
 from app.models.common import serialize_doc
 from app.services.student_service import valor_cobrado
-from app.services.attendance_service import esperado_ate
+from app.services.attendance_service import esperado_ate, get_alunos_faltando
 
 
 async def get_dashboard() -> dict:
@@ -14,14 +15,24 @@ async def get_dashboard() -> dict:
     first_month_dt = datetime.combine(date(today.year, today.month, 1), datetime.min.time())
     last_dt = datetime.combine(today, datetime.max.time())
 
-    students = await db.students.find(
-        {"status": "active"},
-        # phone entra pro botão de WhatsApp dos cards de cobrança e aniversário
-        {"_id": 1, "name": 1, "phone": 1, "weekly_frequency": 1, "proximo_pagamento": 1,
-         "birthday": 1, "valor": 1, "periodicidade": 1},
-    ).to_list(length=500)
+    # tudo em paralelo: cada ida ao banco custa caro daqui
+    students, presencas_mes, faltando = await asyncio.gather(
+        db.students.find(
+            {"status": "active"},
+            # phone entra pro botão de WhatsApp dos cards de cobrança e aniversário
+            {"_id": 1, "name": 1, "phone": 1, "weekly_frequency": 1, "proximo_pagamento": 1,
+             "birthday": 1, "valor": 1, "periodicidade": 1},
+        ).to_list(length=500),
+        db.attendances.find(
+            {"date": {"$gte": first_month_dt, "$lte": last_dt}}, {"student_id": 1},
+        ).to_list(length=20000),
+        get_alunos_faltando(today),
+    )
 
     student_ids = [s["_id"] for s in students]
+    # só presença de aluno ativo entra na taxa média
+    ativos = set(student_ids)
+    attended_count = sum(1 for a in presencas_mes if a["student_id"] in ativos)
 
     if not student_ids:
         return {
@@ -32,12 +43,8 @@ async def get_dashboard() -> dict:
             "vencendo_3_dias": [],
             "vencidas": [],
             "aniversariantes": [],
+            "faltando": {"sumidos": [], "queda": [], "nunca_vieram": []},
         }
-
-    attended_count = await db.attendances.count_documents({
-        "student_id": {"$in": student_ids},
-        "date": {"$gte": first_month_dt, "$lte": last_dt},
-    })
 
     first_day = date(today.year, today.month, 1)
     days_so_far = (today - first_day).days + 1
@@ -89,4 +96,5 @@ async def get_dashboard() -> dict:
         "vencidas": [shape(s) for s in vencidas],
         "vencendo_3_dias": [shape(s) for s in vencendo],
         "aniversariantes": birthday_list,
+        "faltando": faltando,
     }

@@ -39,6 +39,11 @@ async def pagar_student(student_id: str):
     return await student_service.pagar_student(student_id)
 
 
+@router.post("/{student_id}/aviso-falta")
+async def aviso_falta(student_id: str):
+    return await attendance_service.registrar_aviso_falta(student_id)
+
+
 @router.post("/{student_id}/avaliar")
 async def avaliar_student(student_id: str):
     return await student_service.avaliar_student(student_id)

@@ -4,8 +4,8 @@ import { dashboardApi } from '@/api/dashboard'
 import { studentsApi } from '@/api/students'
 import { fmtMoney, fmtDate, avatarColor } from '@/lib/utils'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
-import { msgMensalidade, msgAniversario } from '@/lib/whatsapp'
-import { Clock, AlertCircle, ChevronRight, CheckCircle, Loader2 } from 'lucide-react'
+import { msgMensalidade, msgAniversario, msgFalta } from '@/lib/whatsapp'
+import { Clock, AlertCircle, ChevronRight, CheckCircle, Loader2, X } from 'lucide-react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -28,6 +28,29 @@ export default function Dashboard() {
     },
     onError: () => toast.error('Erro ao confirmar pagamento'),
   })
+
+  // WhatsApp aberto ou dispensado = aluno sai da lista por 7 dias
+  const avisoMutation = useMutation({
+    mutationFn: (studentId) => studentsApi.avisoFalta(studentId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+    onError: () => toast.error('Erro ao registrar o aviso'),
+  })
+
+  const faltando = data?.faltando
+  const linhasFaltando = [
+    ...(faltando?.sumidos ?? []).map(s => ({
+      ...s, tipo: 'sumido',
+      detalhe: `${s.dias_sem_vir} dias sem vir · última ${fmtDate(s.ultima_presenca)}`,
+    })),
+    ...(faltando?.queda ?? []).map(s => ({
+      ...s, tipo: 'queda',
+      detalhe: `Caiu de ${s.antes} para ${s.depois} ${s.depois === 1 ? 'treino' : 'treinos'} em 2 semanas`,
+    })),
+    ...(faltando?.nunca_vieram ?? []).map(s => ({
+      ...s, tipo: 'nunca',
+      detalhe: `Nunca veio · cadastrado há ${s.dias_cadastro} dias`,
+    })),
+  ]
 
   const monthLabel = format(new Date(), "MMMM 'de' yyyy", { locale: ptBR })
 
@@ -83,6 +106,40 @@ export default function Dashboard() {
               onConfirm={() => confirmMutation.mutate(p.id)}
               confirming={confirmMutation.isPending && confirmMutation.variables === p.id}
             />
+          ))}
+        </Section>
+      )}
+
+      {/* Alunos faltando — sumidos, queda forte e quem nunca veio */}
+      {linhasFaltando.length > 0 && (
+        <Section title={`Alunos faltando · ${linhasFaltando.length}`} className="mb-3" titleColor="text-warning">
+          {linhasFaltando.map(s => (
+            <div key={s.id} className="flex items-center gap-1.5 py-2.5 border-b border-border last:border-0">
+              <button onClick={() => navigate(`/alunos/${s.id}`)} className="flex-1 min-w-0 text-left">
+                <p className="text-sm font-semibold text-primary truncate">{s.name}</p>
+                <p className={`text-xs ${s.tipo === 'sumido' ? 'text-danger' : 'text-muted'}`}>{s.detalhe}</p>
+              </button>
+              <WhatsAppButton
+                phone={s.phone}
+                size={14}
+                className="w-8 h-8 rounded-lg"
+                title="Chamar no WhatsApp"
+                message={msgFalta({ name: s.name, tipo: s.tipo })}
+                onSent={() => {
+                  avisoMutation.mutate(s.id)
+                  toast.success('Aviso registrado — volta pra lista em 7 dias se continuar faltando')
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => avisoMutation.mutate(s.id)}
+                title="Dispensar por 7 dias"
+                aria-label="Dispensar por 7 dias"
+                className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center text-muted hover:bg-raised active:scale-95 transition-all"
+              >
+                <X size={14} />
+              </button>
+            </div>
           ))}
         </Section>
       )}

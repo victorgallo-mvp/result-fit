@@ -50,3 +50,15 @@ export function msgMensalidade({ name, amount, due_date, vencida, periodicidade 
     ? `Oi, ${nome}! Sua ${cobranca} de ${valor} venceu dia ${data}. Consegue dar uma olhada? Qualquer coisa é só chamar!`
     : `Oi, ${nome}! Passando pra lembrar que sua ${cobranca} de ${valor} vence dia ${data}. Qualquer dúvida é só chamar!`
 }
+
+/** tipo: 'sumido' | 'queda' | 'nunca' — cada situação pede um tom diferente. */
+export function msgFalta({ name, tipo }) {
+  const nome = primeiroNome(name)
+  if (tipo === 'nunca') {
+    return `Oi, ${nome}! Seu cadastro já está pronto, só falta marcar seu primeiro treino. Qual dia fica bom pra você?`
+  }
+  if (tipo === 'queda') {
+    return `Oi, ${nome}! Notei que você tem vindo menos nos últimos dias. Tá tudo bem? Se precisar ajustar horário ou treino, é só me falar. 💪`
+  }
+  return `Oi, ${nome}! Sentimos sua falta nos treinos. Tá tudo bem? Quando quiser voltar é só me chamar que a gente retoma no seu ritmo. 💪`
+}

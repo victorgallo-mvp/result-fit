@@ -9,7 +9,7 @@ import { Check, ChevronRight, Users, Cake, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 
 export default function Hoje() {
@@ -17,11 +17,22 @@ export default function Hoje() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [filterLetter, setFilterLetter] = useState(null)
+  // o app instalado fica aberto de um dia pro outro: ao voltar pra ele, confere o dia
+  const [day, setDay] = useState(todayStr)
+  useEffect(() => {
+    const sync = () => { if (!document.hidden) setDay(todayStr()) }
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [])
+
+  // o dia faz parte da chave: a lista guardada de ontem nunca aparece como a de hoje
+  const todayKey = ['today', day]
   const { data: students = [], isLoading } = useQuery({
-    queryKey: ['today'],
-    // dia calculado na hora: o app instalado fica aberto de um dia pro outro
-    queryFn: () => attendancesApi.today(todayStr()),
+    queryKey: todayKey,
+    queryFn: () => attendancesApi.today(day),
     staleTime: 30_000,
+    // presença muda ao longo do dia; ao reabrir o app, busca de novo
+    refetchOnWindowFocus: true,
   })
 
   const toggleMutation = useMutation({
@@ -29,23 +40,28 @@ export default function Hoje() {
     // aparece marcado, nada chega no servidor e a presença some ao reabrir o app
     networkMode: 'always',
     mutationFn: async ({ id, marked }) => {
-      const day = todayStr()
       if (marked) await attendancesApi.unmark(id, day)
       else await attendancesApi.mark(id, day)
     },
     onMutate: async ({ id, marked }) => {
-      await qc.cancelQueries({ queryKey: ['today'] })
-      const prev = qc.getQueryData(['today'])
-      qc.setQueryData(['today'], old =>
+      await qc.cancelQueries({ queryKey: todayKey })
+      const prev = qc.getQueryData(todayKey)
+      qc.setQueryData(todayKey, old =>
         old?.map(s => s.id === id ? { ...s, marked: !marked } : s)
       )
       return { prev }
     },
     onError: (err, __, ctx) => {
-      qc.setQueryData(['today'], ctx.prev)
+      qc.setQueryData(todayKey, ctx.prev)
       toast.error(err?.response
         ? 'Erro ao registrar presença'
         : 'Sem conexão — a presença não foi registrada. Tente de novo.')
+    },
+    // as outras telas guardam o último dado; marca como velho pra recarregarem
+    onSuccess: () => {
+      for (const key of ['frequencia-mes', 'dashboard', 'student-attendances', 'student-stats']) {
+        qc.invalidateQueries({ queryKey: [key] })
+      }
     },
   })
 

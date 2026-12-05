@@ -50,6 +50,10 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    // muda a cada build — invalida o cache de telas guardado no aparelho
+    __APP_BUILD__: JSON.stringify(String(Date.now())),
+  },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },
   },

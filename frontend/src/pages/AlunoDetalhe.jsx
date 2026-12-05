@@ -6,7 +6,7 @@ import { paymentsApi } from '@/api/payments'
 import {
   avatarColor, fmtDate, fmtMoney, getAge,
   currentMonthStr, METHOD_LABELS, maskPhone, isValidPhone, phoneDigits, valorCobrado,
-  PERIODICIDADES, periodicidadeLabel,
+  PERIODICIDADES, periodicidadeLabel, RITMO, ritmoStatus,
 } from '@/lib/utils'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
 import { msgMensalidade } from '@/lib/whatsapp'
@@ -452,7 +452,8 @@ function FrequenciaTab({ student }) {
           <div className="flex items-end justify-between mb-3">
             <div>
               <p className="text-xs text-muted uppercase tracking-wider font-semibold mb-1">Taxa de frequência</p>
-              <p className="text-3xl font-extrabold text-primary">{stats.rate}%</p>
+              <p className="text-3xl font-extrabold text-primary">{Math.round(stats.rate)}%</p>
+              <p className={`text-xs font-bold ${RITMO[ritmoStatus(stats)].text}`}>{RITMO[ritmoStatus(stats)].label}</p>
             </div>
             <div className="text-right">
               <p className="text-sm text-primary font-semibold">{stats.attended}/{stats.expected} treinos</p>
@@ -461,7 +462,7 @@ function FrequenciaTab({ student }) {
           </div>
           <div className="h-2 bg-border rounded-full overflow-hidden">
             <div
-              className={`h-full rounded-full transition-all duration-500 ${stats.rate >= 80 ? 'bg-accent' : stats.rate >= 60 ? 'bg-warning' : 'bg-danger'}`}
+              className={`h-full rounded-full transition-all duration-500 ${RITMO[ritmoStatus(stats)].bg}`}
               style={{ width: `${Math.min(stats.rate, 100)}%` }}
             />
           </div>

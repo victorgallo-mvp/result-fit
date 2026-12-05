@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from app.models.user import UserUpdate
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, invalidate_user_cache
 from app.services import auth_service
 from app.models.common import serialize_doc
 from app.database import get_db
@@ -27,5 +27,6 @@ async def update_me(data: UserUpdate, current_user=Depends(get_current_user)):
     if "password" in updates:
         updates["password_hash"] = hash_password(updates.pop("password"))
     await db.users.update_one({"_id": current_user["_id"]}, {"$set": updates})
+    invalidate_user_cache(current_user["_id"])
     user = await db.users.find_one({"_id": current_user["_id"]})
     return serialize_doc(user)
